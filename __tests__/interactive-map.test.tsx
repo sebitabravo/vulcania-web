@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import InteractiveMap, { streetViewUrl } from "@/components/interactive-map";
 
@@ -18,7 +18,7 @@ const { useAlertMocked, appConfigMock, leaflet } = vi.hoisted(() => {
     clearLayers: vi.fn(),
   };
   layerGroup.addTo.mockReturnValue(layerGroup);
-  const tileLayer = { addTo: vi.fn() };
+  const tileLayer = { addTo: vi.fn(), on: vi.fn() };
   tileLayer.addTo.mockReturnValue(map);
   const markerInstance = {
     bindTooltip: vi.fn(),
@@ -43,6 +43,7 @@ const { useAlertMocked, appConfigMock, leaflet } = vi.hoisted(() => {
       divIcon: vi.fn(() => ({})),
       marker: vi.fn(() => ({ ...markerInstance })),
       circle: vi.fn(() => ({ ...circleInstance })),
+      _tiles: tileLayer,
       _map: map,
       _layerGroup: layerGroup,
       _marker: markerInstance,
@@ -107,11 +108,23 @@ describe("interactive-map", () => {
     render(<InteractiveMap />);
     await waitFor(() => expect(leaflet.map).toHaveBeenCalledTimes(1));
     expect(leaflet.tileLayer).toHaveBeenCalledWith(
-      expect.stringContaining("cartocdn.com/dark_all"),
-      expect.objectContaining({ maxZoom: 19 })
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      expect.objectContaining({ maxZoom: 19, attribution: expect.stringContaining("https://www.openstreetmap.org/copyright") })
     );
     expect(leaflet.layerGroup).toHaveBeenCalledTimes(1);
     expect(leaflet._layerGroup.addTo).toHaveBeenCalled();
+  });
+
+  it("ofrece la lista si fallan las calles y retira el aviso al reintentar", async () => {
+    render(<InteractiveMap />);
+    await waitFor(() => expect(leaflet._tiles.on).toHaveBeenCalledWith("tileerror", expect.any(Function)));
+    const events = Object.fromEntries(leaflet._tiles.on.mock.calls);
+    act(() => events.tileerror());
+    const link = screen.getByRole("link", { name: "Ver lista de puntos" });
+    expect(link).toHaveAttribute("href", "#lista-puntos");
+    expect(document.getElementById("lista-puntos")).toBeInTheDocument();
+    act(() => events.loading());
+    expect(link).not.toBeInTheDocument();
   });
 
   it("limpia la capa y puebla un marcador por punto más el volcán", async () => {

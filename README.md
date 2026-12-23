@@ -18,7 +18,7 @@ Vulcania separa explícitamente dos capas:
 - Next.js 16 + React 19 + TypeScript strict
 - Tailwind CSS + primitivas Radix/shadcn
 - Supabase Auth, Postgres, RLS y Realtime en modo completo
-- Leaflet 1.9.4 + Carto para cartografía
+- Leaflet 1.9.4 y [OpenStreetMap](https://www.openstreetmap.org/copyright) para cartografía. La demo solicita solo la vista actual, sin precarga masiva ni descarga para uso sin conexión. Para usos de alto tráfico, revisa la [política de teselas](https://operations.osmfoundation.org/policies/tiles/) y elige un proveedor con capacidad garantizada.
 - Vitest + Testing Library + ESLint
 
 ## Modos de ejecución

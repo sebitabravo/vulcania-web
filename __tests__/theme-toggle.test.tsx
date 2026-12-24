@@ -20,20 +20,22 @@ describe("theme-toggle", () => {
     document.documentElement.classList.remove("dark");
   });
 
-  it("arranca claro cuando el sistema prefiere claro", () => {
+  it("respeta el tema claro elegido", () => {
+    window.localStorage.setItem(THEME_KEY, "light");
     render(<ThemeToggle />);
     expect(screen.getByRole("button", { name: "Cambiar a tema oscuro" })).toBeInTheDocument();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
-  it("arranca oscuro cuando el sistema prefiere oscuro", () => {
-    mockSystemTheme(true);
+  it("arranca oscuro sin preferencia guardada", () => {
+    mockSystemTheme(false);
     render(<ThemeToggle />);
     expect(screen.getByRole("button", { name: "Cambiar a tema claro" })).toBeInTheDocument();
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
   it("alterna a oscuro y persiste la preferencia", () => {
+    window.localStorage.setItem(THEME_KEY, "light");
     render(<ThemeToggle />);
     fireEvent.click(screen.getByRole("button", { name: "Cambiar a tema oscuro" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);

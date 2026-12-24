@@ -98,9 +98,20 @@ describe("volcano-status-header", () => {
       realtimeStatus: "channel_error",
     });
     render(<VolcanoStatusHeader />);
-    expect(screen.getByText("Volcán Villarrica")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Volcán Villarrica" })).toBeInTheDocument();
     expect(screen.getByText(/Última lectura disponible/)).toBeInTheDocument();
     expect(screen.getByText(/Canal en tiempo real no confirmado/)).toBeInTheDocument();
+  });
+
+  it("no presenta la última alerta del piloto como un EAV vigente", () => {
+    appConfigMock.demoMode = false;
+    useAlertMocked.mockReturnValue({
+      alerta: alerta({ ultima_actualizacion: "2020-01-01T00:00:00.000Z" }),
+      loading: false, hasError: false,
+    });
+    render(<VolcanoStatusHeader />);
+    expect(screen.queryByText(/Alerta Verde|Monitoreo normal/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /SERNAGEOMIN/ })).toHaveAttribute("href", "https://rnvv.sernageomin.cl/eav");
   });
 
   it("usa el nombre oficial del volcán si la alerta lo trae", () => {

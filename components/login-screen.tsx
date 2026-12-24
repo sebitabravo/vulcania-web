@@ -2,9 +2,10 @@
 
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, KeyRound, LockKeyhole, Mountain, Phone, ShieldCheck } from "lucide-react";
-import { AlertLevelBadge } from "@/components/alert-level-badge";
-import { useAlert } from "@/contexts/alert-context";
+import { ArrowLeft, ArrowRight, Phone, ShieldCheck } from "lucide-react";
+import Brand from "@/components/brand";
+import ThemeToggle from "@/components/theme-toggle";
+import InteractiveMap from "@/components/interactive-map";
 import VolcanoStatusHeader from "@/components/volcano-status-header";
 import VolcanoFacts from "@/components/volcano-facts";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,6 @@ export default function LoginScreen() {
   const [communityNameConsent, setCommunityNameConsent] = useState(false);
   const [smsAlertsConsent, setSmsAlertsConsent] = useState(false);
   const { login, verifyOtp, pendingPhone, authError, clearPendingOtp } = useAuth();
-  const { alerta } = useAlert();
   const isDemo = Boolean(APP_CONFIG.demoMode);
 
   const handlePhoneSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -75,75 +75,41 @@ export default function LoginScreen() {
   const errorMessage = localError || authError;
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary">
-              <Mountain className="size-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-display text-lg font-semibold tracking-tight">Vulcania</p>
-              <p className="text-xs text-muted-foreground">Centro de monitoreo comunitario</p>
-            </div>
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-4 py-3 sm:px-6 lg:px-8">
+          <Brand />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <a href="#acceso" className="rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-muted lg:hidden">Ingresar</a>
           </div>
-          {alerta ? <AlertLevelBadge level={alerta.nivel_alerta} showIcon={false} className="hidden sm:flex" /> : null}
         </div>
-      </div>
-
-      <div className="mb-8">
+      </header>
+      <main>
         <VolcanoStatusHeader />
-      </div>
-
-      <VolcanoFacts />
-
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-12 sm:px-6 lg:grid-cols-[1fr_440px] lg:items-center lg:px-8">
-        <section className="hidden max-w-xl lg:block">
-          <p className="mb-4 font-mono text-xs uppercase tracking-[0.2em] text-primary">Red local · La Araucanía</p>
-          <h1 className="font-display text-5xl font-semibold leading-[1.08] tracking-[-0.04em] text-foreground xl:text-6xl">
-            Información clara cuando más importa.
-          </h1>
-          <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">
-            Consulta el estado técnico del Villarrica, encuentra un punto de encuentro y comparte información útil con tu comunidad.
-          </p>
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
-            {[
-              [ShieldCheck, "Fuente visible", "Cada dato muestra su origen."],
-              [LockKeyhole, "Acceso seguro", "OTP real en modo completo."],
-              [KeyRound, "Demo honesta", "Simulación rotulada y local."],
-            ].map(([Icon, title, description]) => {
-              const IconComponent = Icon as typeof ShieldCheck;
-              return (
-                <div key={title as string} className="rounded-xl border border-border/70 bg-card/60 p-4">
-                  <IconComponent className="size-5 text-primary" aria-hidden="true" />
-                  <p className="mt-3 text-sm font-semibold text-foreground">{title as string}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{description as string}</p>
-                </div>
-              );
-            })}
+        <div className="mx-auto grid max-w-7xl items-start gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-8 lg:py-7">
+          <div className="min-w-0">
+            <InteractiveMap publicView />
+            <details className="mt-4">
+              <summary className="cursor-pointer py-2 font-medium">Ficha geológica del Villarrica</summary>
+              <VolcanoFacts />
+            </details>
           </div>
-        </section>
-
-        <Card className="border-border/80 bg-card/85 shadow-[0_24px_80px_rgba(0,0,0,0.22)] backdrop-blur">
-          <CardHeader className="space-y-3 p-6 pb-4 sm:p-8 sm:pb-5">
-            <div className="flex size-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary lg:hidden">
-              <Mountain className="size-5" aria-hidden="true" />
-            </div>
-            <div>
-              <CardTitle className="font-display text-2xl tracking-tight">{stage === "phone" ? "Ingresa a Vulcania" : "Verifica tu teléfono"}</CardTitle>
-              <CardDescription className="mt-2 leading-6">
-                {stage === "phone"
-                  ? isDemo
-                    ? "Estás viendo una demostración local. No se envía ningún SMS real."
-                    : "Usaremos un código OTP de Supabase Auth. Nunca guardamos una sesión inventada."
-                  : `Enviamos un código de 6 dígitos a ${pendingPhone || telefono}.`}
+          <Card id="acceso" tabIndex={-1} className="scroll-mt-4 border-border bg-card">
+            <CardHeader className="p-5 pb-4 sm:p-6 sm:pb-4">
+              <CardTitle className="text-xl font-bold">
+                {stage === "code" ? "Verifica tu teléfono" : isDemo ? "Acceso de demostración" : "Acceso a la comunidad"}
+              </CardTitle>
+              <CardDescription className="leading-5">
+                {stage === "code"
+                  ? `Enviamos un código de 6 dígitos a ${pendingPhone || telefono}.`
+                  : isDemo ? "Demostración local. Los datos son simulados y no se envían SMS."
+                  : "Recibe un código por SMS para participar en el chat y publicar reportes."}
               </CardDescription>
-            </div>
-          </CardHeader>
-
-          <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+            </CardHeader>
+            <CardContent className="p-5 pt-0 sm:p-6 sm:pt-0">
             {stage === "phone" ? (
-              <form onSubmit={handlePhoneSubmit} className="space-y-5">
+              <form onSubmit={handlePhoneSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <label htmlFor="telefono" className="text-sm font-medium text-foreground">Número móvil chileno</label>
                   <div className="relative">
@@ -158,55 +124,57 @@ export default function LoginScreen() {
                         setTelefono(formatTelefonoInput(event.target.value, telefono));
                         setLocalError("");
                       }}
-                      className="h-12 pl-10 font-mono text-base"
+                      className="h-12 bg-secondary pl-10 text-base"
                       disabled={loading}
                       required
                       autoComplete="tel"
                       aria-describedby="telefono-help"
                     />
                   </div>
-                  <p id="telefono-help" className="text-xs leading-5 text-muted-foreground">
-                    Formato válido: +56 9 XXXX XXXX. El 9 se agrega automáticamente después de +56.
+                  <p id="telefono-help" className="text-sm leading-5 text-muted-foreground">
+                    Escribe los ocho dígitos después del 9.
                   </p>
                 </div>
 
                 {!isDemo ? (
-                  <fieldset className="space-y-3 rounded-lg border border-border/70 bg-background/30 p-4">
-                    <legend className="px-1 text-sm font-medium text-foreground">Consentimiento de acceso</legend>
-                    <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground">
+                  <fieldset className="space-y-3">
+                    <legend className="sr-only">Consentimiento de acceso</legend>
+                    <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
                       <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} className="mt-1 size-4 accent-primary" />
-                      <span>Acepto los <a href="/terminos" className="text-primary underline">Términos de uso</a> y la <a href="/privacidad" className="text-primary underline">Política de privacidad</a>. Este consentimiento queda registrado con versión y fecha.</span>
+                      <span>Acepto los <a href="/terminos" className="text-primary underline">Términos de uso</a> y la <a href="/privacidad" className="text-primary underline">Política de privacidad</a>.</span>
                     </label>
-                    <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground">
+                    <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
                       <input type="checkbox" checked={declaredAdult} onChange={(event) => setDeclaredAdult(event.target.checked)} className="mt-1 size-4 accent-primary" />
                       <span>Declaro que tengo 18 años o más y que no registraré datos de menores.</span>
                     </label>
-                    <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground">
+                    <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
                       <input type="checkbox" checked={communityNameConsent} onChange={(event) => setCommunityNameConsent(event.target.checked)} className="mt-1 size-4 accent-primary" />
-                      <span>Acepto mostrar mi nombre en publicaciones comunitarias (opcional y revocable).</span>
+                      <span>Mostrar mi nombre en las publicaciones (opcional y revocable).</span>
                     </label>
-                    <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground">
+                    {APP_CONFIG.smsAlertsEnabled ? (
+                  <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
                       <input type="checkbox" checked={smsAlertsConsent} onChange={(event) => setSmsAlertsConsent(event.target.checked)} className="mt-1 size-4 accent-primary" />
-                      <span>Acepto alertas proactivas por SMS (opcional, separado del acceso y con baja disponible).</span>
+                      <span>Recibir alertas por SMS (opcional, con baja disponible).</span>
                     </label>
+                  ) : null}
                   </fieldset>
                 ) : null}
 
-                {errorMessage ? <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm leading-6 text-red-200">{errorMessage}</p> : null}
+                {errorMessage ? <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm leading-6 text-red-700 dark:text-red-200">{errorMessage}</p> : null}
 
-                <Button type="submit" disabled={loading} size="lg" className="h-12 w-full">
-                  {loading ? "Validando…" : isDemo ? "Entrar al monitor demo" : "Enviar código seguro"}
+                <Button type="submit" disabled={loading} size="lg" className="h-12 w-full bg-red-600 text-base font-semibold text-white hover:bg-red-700">
+                  {loading ? "Validando…" : isDemo ? "Entrar al monitor demo" : "Enviar código por SMS"}
                   {!loading ? <ArrowRight aria-hidden="true" /> : null}
                 </Button>
 
                 {isDemo ? (
-                  <div className="rounded-lg border border-primary/20 bg-primary/[0.06] p-3 text-xs leading-5 text-muted-foreground">
-                    <strong className="text-foreground">Modo portfolio:</strong> puedes usar cualquier móvil chileno válido. Los cambios de demo viven solo en esta sesión.
+                  <div className="rounded-lg border border-primary/20 bg-primary/[0.06] p-3 text-sm leading-5 text-muted-foreground">
+                    Usa un número de prueba, por ejemplo +56 9 1234 5678. Los cambios duran hasta cerrar la pestaña.
                   </div>
                 ) : null}
               </form>
             ) : (
-              <form onSubmit={handleCodeSubmit} className="space-y-5">
+              <form onSubmit={handleCodeSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <label htmlFor="codigo-otp" className="text-sm font-medium text-foreground">Código de verificación</label>
                   <Input
@@ -223,10 +191,10 @@ export default function LoginScreen() {
                     required
                     aria-describedby="codigo-help"
                   />
-                  <p id="codigo-help" className="text-xs leading-5 text-muted-foreground">El código expira según la configuración de Supabase Auth.</p>
+                  <p id="codigo-help" className="text-sm leading-5 text-muted-foreground">Ingresa el código que recibiste por SMS.</p>
                 </div>
-                {errorMessage ? <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm leading-6 text-red-200">{errorMessage}</p> : null}
-                <Button type="submit" disabled={loading || codigo.length !== 6} size="lg" className="h-12 w-full">
+                {errorMessage ? <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm leading-6 text-red-700 dark:text-red-200">{errorMessage}</p> : null}
+                <Button type="submit" disabled={loading || codigo.length !== 6} size="lg" className="h-12 w-full bg-red-600 text-base font-semibold text-white hover:bg-red-700">
                   {loading ? "Verificando…" : "Verificar y entrar"}
                   {!loading ? <ShieldCheck aria-hidden="true" /> : null}
                 </Button>
@@ -236,14 +204,14 @@ export default function LoginScreen() {
               </form>
             )}
 
-            <div className="mt-6 flex items-start gap-2 border-t border-border/70 pt-5 text-xs leading-5 text-muted-foreground">
-              <LockKeyhole className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>La información oficial siempre debe contrastarse con SERNAGEOMIN, SENAPRED y las autoridades locales.</span>
-            </div>
-            <div className="mt-4 text-xs text-muted-foreground"><LegalLinks /></div>
+            <div className="mt-4 text-sm text-muted-foreground"><LegalLinks /></div>
           </CardContent>
         </Card>
-      </div>
-    </main>
+        </div>
+      </main>
+      <footer className="mx-auto max-w-7xl border-t border-border px-4 py-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
+        Vulcania es un proyecto comunitario. Ante una emergencia, sigue las indicaciones de SENAPRED y del SAE.
+      </footer>
+    </div>
   );
 }

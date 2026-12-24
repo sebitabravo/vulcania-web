@@ -84,8 +84,8 @@ describe("app/page (shell)", () => {
 
   it("muestra el shell principal con tabs y stats para un usuario", () => {
     render(<VulcaniaApp />);
-    expect(screen.getByText("Tu red, en un solo lugar.")).toBeInTheDocument();
-    expect(screen.getByText("Bienvenido, Vecina Test.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Comunidad de Vulcania" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Mapa" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /Mapa/ })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Comunidad/ })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Chat/ })).toBeInTheDocument();

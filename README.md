@@ -1,17 +1,15 @@
 # Vulcania
 
-Centro de monitoreo volcánico comunitario para Villarrica: estado técnico,
-puntos de encuentro, reportes territoriales y coordinación vecinal.
+[Consultar el Villarrica](https://vulcania-web.vercel.app/) · [Estado de actividad volcánica](https://rnvv.sernageomin.cl/eav) · [Cámaras y sismograma](https://rnvv.sernageomin.cl/datos?volcan=villarrica)
 
-Vulcania separa explícitamente dos capas:
+El mapa y el estado de actividad volcánica se pueden consultar sin iniciar sesión. El acceso por SMS se usa para las funciones comunitarias.
 
-- **Estado oficial:** en modo completo proviene de Supabase y debe cargarse con
-  la fuente operativa que defina la organización. La interfaz muestra fuente,
-  hora y frescura; no ingiere automáticamente datos de OVDAS/RNVV.
-- **Capa comunitaria:** reportes y chat de vecinos. Nunca reemplaza una alerta
-  oficial ni instrucciones de SENAPRED.
-- **Zonas y mapa:** los radios de exclusión y puntos del demo son referenciales;
-  el mapa siempre conserva una lista textual y enlaces de navegación.
+## De dónde salen los datos
+
+- En producción, `GET /api/villarrica` abre la [página de estados de la RNVV](https://rnvv.sernageomin.cl/eav) en un navegador de servidor. Lee únicamente el enlace de Villarrica. Valida el nombre, la fecha visible y un único nivel EAV entre 0 y 5. La fecha que muestra el portal no incluye el año. La hora de consulta se indica por separado.
+- La consulta se comparte durante cinco minutos. Al volver a la pestaña se comprueba la lectura. Si falta la ficha, es ambigua, falla el portal o han pasado 15 minutos desde la lectura, se muestra el enlace original y se omite el número. La estructura del portal puede cambiar. El servicio no sustituye a los organismos oficiales.
+- Los niveles EAV de [SERNAGEOMIN](https://www.sernageomin.cl/rnvv/) describen la actividad volcánica. Las alertas territoriales competen a [SENAPRED](https://senapred.cl/). El mapa público ubica el volcán según su [ficha de la RNVV](https://rnvv.sernageomin.cl/volcanes/villarrica). Ningún radio, ruta o instrucción se deduce del EAV.
+- Supabase conserva las sesiones, reportes y mensajes de la comunidad. Los avisos locales recientes aparecen por separado. Las zonas de ejemplo pertenecen al modo de simulación. La lista de puntos de encuentro está disponible dentro de la sesión.
 
 ## Stack
 
@@ -60,10 +58,14 @@ es solo para diagnósticos/operación local y nunca debe exponerse al cliente.
 La sesión completa usa `signInWithOtp`/`verifyOtp`; no hay lookup de usuarios
 ni sesión fabricada en `localStorage`.
 
+### Navegador para consultar la RNVV
+
+En Vercel, la función de Node usa Chromium para Linux. En macOS y Windows indica en `.env.local` la ruta absoluta al ejecutable de Chrome con `CHROME_EXECUTABLE_PATH`. Usa Node 22.17 o posterior de la rama 22, o Node 24. En modo demo la interfaz utiliza exclusivamente el simulador local. Para comprobar una lectura en modo completo, visita `/api/villarrica` y contrasta los tres campos con la ficha pública y la hora local de Chile.
+
 ## Inicio rápido
 
 ```bash
-git clone https://github.com/tu-usuario/vulcania-web.git
+git clone https://github.com/sebitabravo/vulcania-web.git
 cd vulcania-web
 pnpm install
 cp .env.example .env.local

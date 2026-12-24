@@ -2,12 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import RootLayout from "@/app/layout";
 
-vi.mock("next/font/google", () => ({
-  IBM_Plex_Mono: () => ({ variable: "--font-mono" }),
-  IBM_Plex_Sans: () => ({ variable: "--font-body" }),
-  Space_Grotesk: () => ({ variable: "--font-display" }),
-}));
-
 vi.mock("@/contexts/alert-context", () => ({
   AlertProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="alert-provider">{children}</div>
@@ -26,7 +20,7 @@ vi.mock("@/components/emergency-modal", () => ({
 
 describe("app/layout", () => {
   it("envuelve el contenido en providers y monta la modal de emergencia", () => {
-    render(<RootLayout>contenido</RootLayout>);
+    render(<RootLayout>contenido</RootLayout>, { container: document });
 
     expect(document.documentElement.lang).toBe("es");
     const alertProvider = screen.getByTestId("alert-provider");

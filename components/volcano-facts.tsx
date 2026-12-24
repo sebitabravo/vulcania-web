@@ -46,12 +46,12 @@ export default function VolcanoFacts() {
   }, []);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pb-7 sm:px-6 lg:px-8" aria-labelledby="volcano-facts-title">
+    <section className="mt-2 pb-2" aria-labelledby="volcano-facts-title">
       <Card className="border-border/70 bg-card/55">
         <CardHeader className="p-5 pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-mono text-[0.68rem] uppercase tracking-[0.18em] text-primary">Ficha técnica trazable</p>
+              <p className="font-mono text-[0.68rem] uppercase tracking-[0.18em] text-primary">Ficha geológica</p>
               <h2 id="volcano-facts-title" className="mt-1 flex items-center gap-2 font-display text-xl font-semibold">
                 <Mountain className="size-5 text-primary" aria-hidden="true" /> Villarrica
               </h2>
@@ -83,8 +83,8 @@ export default function VolcanoFacts() {
             </>
           ) : null}
           <div className="rounded-lg border border-border/60 bg-background/40 p-3 text-sm">
-            <p className="font-medium text-foreground">Parámetros de monitoreo en tiempo real</p>
-            <p className="mt-1 text-muted-foreground">Sin datos oficiales disponibles. Vulcania no inventa sismicidad, deformación ni SO₂.</p>
+            <p className="font-medium text-foreground">Sismicidad, deformación y emisiones de SO₂</p>
+            <p className="mt-1 text-muted-foreground">Sin datos oficiales disponibles en esta ficha.</p>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
             <span>{OFFICIAL_DISCLAIMER}</span>

@@ -1,7 +1,7 @@
 export const OFFICIAL_SOURCES = {
   sernageominAlerts: {
-    label: "SERNAGEOMIN · Alertas volcánicas",
-    url: "https://www.sernageomin.cl/alertas-volcanicas/",
+    label: "SERNAGEOMIN · Estados de actividad volcánica",
+    url: "https://rnvv.sernageomin.cl/eav",
   },
   senapredVillarrica: {
     label: "SENAPRED · Villarrica",

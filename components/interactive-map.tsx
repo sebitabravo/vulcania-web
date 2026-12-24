@@ -55,6 +55,7 @@ export default function InteractiveMap() {
   const [points, setPoints] = useState<PuntoEncuentro[]>(APP_CONFIG.demoMode ? DEMO_PUNTOS_ENCUENTRO : []);
   const [selectedPoint, setSelectedPoint] = useState<string | null>(null);
   const [location, setLocation] = useState<keyof typeof LOCATIONS>("Pucón");
+  const [tilesFailed, setTilesFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -127,10 +128,14 @@ export default function InteractiveMap() {
     void import("leaflet").then((L) => {
       if (disposed || !mapElementRef.current) return;
       const map = L.map(mapElementRef.current, { center: LOCATIONS.Pucón.center, zoom: LOCATIONS.Pucón.zoom, zoomControl: true, preferCanvas: true });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
+      const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
-      }).addTo(map);
+        className: "map-streets",
+      });
+      tiles.on("loading", () => { if (!disposed) setTilesFailed(false); });
+      tiles.on("tileerror", () => { if (!disposed) setTilesFailed(true); });
+      tiles.addTo(map);
       const markerLayer = L.layerGroup().addTo(map);
       mapRef.current = map;
       layerRef.current = markerLayer;
@@ -232,6 +237,11 @@ export default function InteractiveMap() {
       {error ? <p role="status" className="rounded-lg border border-yellow-300/25 bg-yellow-300/[0.06] p-3 text-sm text-yellow-100">{error}</p> : null}
       {exclusionZone ? <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-border/70 bg-card/50 p-3 text-sm"><strong>Zona de exclusión referencial</strong><Badge variant="outline" className="border-primary/30 text-primary">{traceabilityLabel(exclusionZone.trazabilidad)}</Badge><span className="font-mono text-primary">{exclusionZone.radio_km} km</span><span className="text-muted-foreground">{exclusionZone.descripcion}</span><span className="text-xs text-muted-foreground">Fuente: {exclusionZone.fuente || "No declarada"}</span>{isSafeHttpUrl(exclusionZone.fuente_url) ? <a className="inline-flex items-center gap-1 text-xs text-primary hover:underline" href={exclusionZone.fuente_url} target="_blank" rel="noreferrer">Abrir fuente <ExternalLink className="size-3" aria-hidden="true" /></a> : null}{exclusionZone.documento ? <span className="text-xs text-muted-foreground">Documento: {exclusionZone.documento}</span> : null}{exclusionZone.fecha_fuente ? <span className="text-xs text-muted-foreground">Fecha: {formatLocalDateTime(exclusionZone.fecha_fuente)}</span> : null}</div> : null}
 
+      {tilesFailed && (
+        <p role="status" className="text-sm text-foreground">
+          Parte del mapa no se pudo cargar. <a className="underline" href="#lista-puntos">Ver lista de puntos</a>
+        </p>
+      )}
       <div className="flex flex-wrap gap-2" aria-label="Cambiar zona del mapa">
         {(Object.keys(LOCATIONS) as Array<keyof typeof LOCATIONS>).map((item) => <Button key={item} type="button" size="sm" variant={location === item ? "default" : "outline"} onClick={() => setLocation(item)}>{item}</Button>)}
       </div>
@@ -248,7 +258,7 @@ export default function InteractiveMap() {
       </Card>
 
       <div>
-        <div className="mb-3 flex items-center justify-between"><h3 className="font-display text-lg font-semibold">Lista de puntos</h3><span className="text-xs text-muted-foreground">Alternativa al mapa</span></div>
+        <div className="mb-3 flex items-center justify-between"><h3 id="lista-puntos" tabIndex={-1} className="font-display text-lg font-semibold">Lista de puntos</h3><span className="text-xs text-muted-foreground">Alternativa al mapa</span></div>
         {points.length === 0 ? <div className="rounded-xl border border-dashed border-border bg-card/40 p-10 text-center"><MapPin className="mx-auto size-8 text-muted-foreground" aria-hidden="true" /><p className="mt-3 font-display font-semibold">Sin puntos registrados</p><p className="mt-1 text-sm text-muted-foreground">Registra el primero desde el panel de operación.</p></div> : <div className="grid gap-3 md:grid-cols-2">{points.map((point) => <Card key={point.id} className={`border-border/80 bg-card/60 transition-colors ${selectedPoint === point.id ? "border-primary/60 ring-1 ring-primary/30" : ""}`}><CardContent className="p-4"><button type="button" onClick={() => setSelectedPoint(point.id)} className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{point.nombre}</p><p className="mt-1 text-sm text-muted-foreground">{point.direccion}</p></div><div className="flex flex-wrap justify-end gap-1"><Badge variant="outline" className={point.ocupado ? "border-red-300/40 bg-red-400/10 text-red-200" : "border-emerald-300/40 bg-emerald-400/10 text-emerald-200"}>{point.ocupado ? "Lleno" : "Disponible"}</Badge><Badge variant="outline" className="border-primary/30 text-primary">{traceabilityLabel(point.trazabilidad)}</Badge></div></div><div className="mt-4 grid grid-cols-3 gap-2 border-t border-border/60 pt-3 text-xs"><span><strong className="block font-mono text-foreground">{point.capacidad}</strong><span className="text-muted-foreground">capacidad</span></span><span><strong className="block font-mono text-foreground">{point.tiempo_aprox_pie} min</strong><span className="text-muted-foreground">a pie</span></span><span><strong className="block font-mono text-foreground">{point.seguridad_nivel}/5</strong><span className="text-muted-foreground">seguridad</span></span></div><div className="mt-3 border-t border-border/60 pt-3 text-xs text-muted-foreground"><p>Fuente: {point.fuente || "No declarada"}</p>{isSafeHttpUrl(point.fuente_url) ? <a className="mt-1 inline-flex items-center gap-1 text-primary hover:underline" href={point.fuente_url} target="_blank" rel="noreferrer">Abrir fuente <ExternalLink className="size-3" aria-hidden="true" /></a> : null}{point.documento ? <p className="mt-1">Documento: {point.documento}</p> : null}{point.fecha_fuente ? <p className="mt-1">Fecha: {formatLocalDateTime(point.fecha_fuente)}</p> : null}</div></button><div className="mt-3 flex flex-wrap gap-2"><Button asChild size="sm" variant="outline" className="min-h-10 flex-1" disabled={point.ocupado || !isValidCoordinate(point.latitud, point.longitud)}><a href={point.ocupado || !isValidCoordinate(point.latitud, point.longitud) ? undefined : navigationUrl(point)} target="_blank" rel="noreferrer" aria-disabled={point.ocupado || !isValidCoordinate(point.latitud, point.longitud) || undefined} tabIndex={point.ocupado || !isValidCoordinate(point.latitud, point.longitud) ? -1 : undefined}><Navigation aria-hidden="true" /> Navegar</a></Button><a href={isValidCoordinate(point.latitud, point.longitud) ? `https://www.google.com/maps/search/?api=1&query=${point.latitud},${point.longitud}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!isValidCoordinate(point.latitud, point.longitud) || undefined} tabIndex={!isValidCoordinate(point.latitud, point.longitud) ? -1 : undefined} className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Ver mapa <ExternalLink className="size-3" aria-hidden="true" /></a><a href={isValidCoordinate(point.latitud, point.longitud) ? streetViewUrl(point) : undefined} target="_blank" rel="noreferrer" aria-disabled={!isValidCoordinate(point.latitud, point.longitud) || undefined} tabIndex={!isValidCoordinate(point.latitud, point.longitud) ? -1 : undefined} aria-label={`Ver RA (Street View) de ${point.nombre}`} title="Street View" className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Ver RA <ExternalLink className="size-3" aria-hidden="true" /></a></div></CardContent></Card>)}</div>}
       </div>
     </section>

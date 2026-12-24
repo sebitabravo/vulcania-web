@@ -90,7 +90,7 @@ Nivel de actividad volcánica en ascenso. Monitoreo reforzado.
 
 ### 3.3 Mapa
 
-- Basemap oscuro (CartoDB dark_matter) como *chrome* cartográfico legible; los marcadores son el contenido.
+- Mapa de OpenStreetMap con filtro oscuro solo sobre la capa de calles. Los marcadores y la atribución conservan sus colores.
 - Marcador de volcán: rombo neutral con etiqueta técnica; el nivel oficial se lee en el encabezado para no duplicar estados ni inventar un nivel en el mapa.
 - Marcador de punto de encuentro: cuadrado + ícono (forma distinta del volcán: los puntos nunca deben leerse como niveles), min 40px, ideal 44px.
 - Leyenda siempre visible (colapsable en móvil): color + ícono + texto por nivel y por tipo de punto.

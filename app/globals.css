@@ -114,6 +114,11 @@
   background: #101820;
 }
 
+/* Only darken street tiles. Markers, notices and attribution retain their colors. */
+.leaflet-tile-pane .map-streets {
+  filter: invert(1) hue-rotate(180deg) saturate(0.38) brightness(1.35);
+}
+
 .leaflet-control-zoom a,
 .leaflet-control-layers,
 .leaflet-bar a {

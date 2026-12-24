@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  outputFileTracingIncludes: { "/api/villarrica": ["./node_modules/@sparticuz/chromium/bin/**"] },
   poweredByHeader: false,
   reactStrictMode: true,
   images: {

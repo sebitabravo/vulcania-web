@@ -12,9 +12,12 @@ import { useAlert } from "@/contexts/alert-context";
 import { getAlertLevelConfig, isAlertLevel } from "@/lib/alert-levels";
 import { formatLocalDateTime } from "@/lib/date-utils";
 import { isSafeHttpUrl, traceabilityLabel } from "@/lib/official-sources";
-import { supabase, type PuntoEncuentro, type ZonaExclusion } from "@/lib/supabase";
+import { supabase, type PuntoEncuentro } from "@/lib/supabase";
 
+// Coordenadas de la ficha RNVV del Villarrica, independientes de las zonas de simulación.
+const SUMMIT: [number, number] = [-39.4198, -71.9375];
 const LOCATIONS = {
+  Volcán: { center: SUMMIT, zoom: 10 },
   Pucón: { center: [-39.2833, -71.95] as [number, number], zoom: 12 },
   Villarrica: { center: [-39.2833, -72.2333] as [number, number], zoom: 11 },
   "Lican-Ray": { center: [-39.465, -72.218] as [number, number], zoom: 12 },
@@ -47,25 +50,24 @@ function tooltipText(text: string): HTMLElement {
   return element;
 }
 
-export default function InteractiveMap() {
+export default function InteractiveMap({ publicView = false }: { publicView?: boolean }) {
   const { alerta } = useAlert();
   const mapElementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
   const layerRef = useRef<Leaflet.LayerGroup | null>(null);
-  const [points, setPoints] = useState<PuntoEncuentro[]>(APP_CONFIG.demoMode ? DEMO_PUNTOS_ENCUENTRO : []);
+  const [points, setPoints] = useState<PuntoEncuentro[]>(APP_CONFIG.demoMode && !publicView ? DEMO_PUNTOS_ENCUENTRO : []);
   const [selectedPoint, setSelectedPoint] = useState<string | null>(null);
-  const [location, setLocation] = useState<keyof typeof LOCATIONS>("Pucón");
+  const [location, setLocation] = useState<keyof typeof LOCATIONS>(publicView ? "Volcán" : "Pucón");
   const [tilesFailed, setTilesFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [exclusionZone, setExclusionZone] = useState<ZonaExclusion | null>(null);
-  const activeLevel = alerta && isAlertLevel(alerta.nivel_alerta) ? alerta.nivel_alerta : null;
+  const activeLevel = !publicView && APP_CONFIG.demoMode && alerta && isAlertLevel(alerta.nivel_alerta) ? alerta.nivel_alerta : null;
 
   useEffect(() => {
     let mounted = true;
     const loadPoints = async () => {
-      if (APP_CONFIG.demoMode) {
+      if (publicView || APP_CONFIG.demoMode) {
         if (mounted) setLoading(false);
         return;
       }
@@ -84,41 +86,18 @@ export default function InteractiveMap() {
     };
     void loadPoints();
 
-    if (APP_CONFIG.demoMode || !supabase) return () => { mounted = false; };
+    if (publicView || APP_CONFIG.demoMode || !supabase) return () => { mounted = false; };
     const channel = supabase.channel("vulcania-meeting-points").on("postgres_changes", { event: "*", schema: "public", table: "puntos_encuentro" }, () => void loadPoints()).subscribe();
     return () => {
       mounted = false;
       void channel.unsubscribe();
     };
-  }, []);
+  }, [publicView]);
 
-  useEffect(() => {
-    let mounted = true;
-    const loadExclusionZone = async () => {
-      if (!activeLevel) {
-        if (mounted) setExclusionZone(null);
-        return;
-      }
-      if (APP_CONFIG.demoMode) {
-        if (mounted) setExclusionZone(DEMO_ZONAS_EXCLUSION.find((zone) => zone.nivel_alerta === activeLevel) ?? null);
-        return;
-      }
-      if (!supabase) {
-        if (mounted) setExclusionZone(null);
-        return;
-      }
-      const { data } = await supabase
-        .from("zonas_exclusion")
-        .select("id, nivel_alerta, radio_km, descripcion, fuente, documento, fecha_fuente, trazabilidad")
-        .eq("nivel_alerta", activeLevel)
-        .maybeSingle();
-      if (mounted) setExclusionZone((data as ZonaExclusion | null) ?? null);
-    };
-    void loadExclusionZone();
-    return () => {
-      mounted = false;
-    };
-  }, [activeLevel]);
+  // Los radios históricos de la demo no indican perímetros vigentes.
+  const exclusionZone = activeLevel
+    ? DEMO_ZONAS_EXCLUSION.find((zone) => zone.nivel_alerta === activeLevel) ?? null
+    : null;
 
   useEffect(() => {
     let disposed = false;
@@ -127,7 +106,8 @@ export default function InteractiveMap() {
 
     void import("leaflet").then((L) => {
       if (disposed || !mapElementRef.current) return;
-      const map = L.map(mapElementRef.current, { center: LOCATIONS.Pucón.center, zoom: LOCATIONS.Pucón.zoom, zoomControl: true, preferCanvas: true });
+      const initialView = publicView ? LOCATIONS.Volcán : LOCATIONS.Pucón;
+      const map = L.map(mapElementRef.current, { ...initialView, scrollWheelZoom: !publicView, zoomControl: true, preferCanvas: true });
       const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
@@ -158,7 +138,7 @@ export default function InteractiveMap() {
     };
     // El contenedor del mapa solo existe cuando loading=false; sin esta
     // dependencia el init corre con ref null y el mapa queda muerto.
-  }, [loading]);
+  }, [loading, publicView]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -182,7 +162,7 @@ export default function InteractiveMap() {
       });
       const zoneConfig = getAlertLevelConfig(activeLevel ?? "verde");
       if (exclusionZone && Number.isFinite(exclusionZone.radio_km) && exclusionZone.radio_km > 0) {
-        L.circle([-39.42, -71.93], {
+        L.circle(SUMMIT, {
           radius: exclusionZone.radio_km * 1_000,
           color: zoneConfig.accentColor,
           fillColor: zoneConfig.accentColor,
@@ -191,7 +171,7 @@ export default function InteractiveMap() {
           dashArray: "6 6",
         }).addTo(layer).bindTooltip(tooltipText(`${traceabilityLabel(exclusionZone.trazabilidad)}: ${exclusionZone.radio_km} km`));
       }
-      L.marker([-39.42, -71.93], { icon: volcanoIcon }).addTo(layer).bindTooltip(tooltipText("Volcán Villarrica — monitoreo técnico"));
+      L.marker(SUMMIT, { icon: volcanoIcon, title: "Volcán Villarrica", alt: "Volcán Villarrica" }).addTo(layer).bindTooltip(tooltipText("Volcán Villarrica — monitoreo técnico"));
 
       points.forEach((point) => {
         if (!isValidCoordinate(point.latitud, point.longitud)) return;
@@ -223,44 +203,54 @@ export default function InteractiveMap() {
   }
 
   return (
-    <section className="space-y-5" aria-labelledby="map-title">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <section className="space-y-3" aria-labelledby="map-title">
+      {!publicView && <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">Cartografía de apoyo</p>
           <h2 id="map-title" className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight">Puntos de encuentro</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Selecciona un punto en el mapa o usa la lista accesible debajo.</p>
         </div>
         <Badge variant="outline" className="w-fit gap-1.5 border-border/80 bg-card/70 text-muted-foreground"><MapPin className="size-3.5" aria-hidden="true" /> {points.length} ubicaciones</Badge>
-      </div>
+      </div>}
 
-      {APP_CONFIG.demoMode ? <p className="rounded-lg border border-primary/20 bg-primary/[0.06] p-3 text-xs leading-5 text-muted-foreground"><strong className="text-foreground">Simulación demo:</strong> los puntos son referenciales y no sustituyen el plan de evacuación local.</p> : null}
+      {!publicView && APP_CONFIG.demoMode ? <p className="rounded-lg border border-primary/20 bg-primary/[0.06] p-3 text-xs leading-5 text-muted-foreground"><strong className="text-foreground">Simulación demo:</strong> los puntos son referenciales y no sustituyen el plan de evacuación local.</p> : null}
       {error ? <p role="status" className="rounded-lg border border-yellow-300/25 bg-yellow-300/[0.06] p-3 text-sm text-yellow-100">{error}</p> : null}
       {exclusionZone ? <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-border/70 bg-card/50 p-3 text-sm"><strong>Zona de exclusión referencial</strong><Badge variant="outline" className="border-primary/30 text-primary">{traceabilityLabel(exclusionZone.trazabilidad)}</Badge><span className="font-mono text-primary">{exclusionZone.radio_km} km</span><span className="text-muted-foreground">{exclusionZone.descripcion}</span><span className="text-xs text-muted-foreground">Fuente: {exclusionZone.fuente || "No declarada"}</span>{isSafeHttpUrl(exclusionZone.fuente_url) ? <a className="inline-flex items-center gap-1 text-xs text-primary hover:underline" href={exclusionZone.fuente_url} target="_blank" rel="noreferrer">Abrir fuente <ExternalLink className="size-3" aria-hidden="true" /></a> : null}{exclusionZone.documento ? <span className="text-xs text-muted-foreground">Documento: {exclusionZone.documento}</span> : null}{exclusionZone.fecha_fuente ? <span className="text-xs text-muted-foreground">Fecha: {formatLocalDateTime(exclusionZone.fecha_fuente)}</span> : null}</div> : null}
 
       {tilesFailed && (
         <p role="status" className="text-sm text-foreground">
-          Parte del mapa no se pudo cargar. <a className="underline" href="#lista-puntos">Ver lista de puntos</a>
+          Parte del mapa no se pudo cargar. {publicView
+            ? <a className="underline" href="https://www.openstreetmap.org/#map=10/-39.4198/-71.9375">Abrir OpenStreetMap</a>
+            : <a className="underline" href="#lista-puntos">Ver lista de puntos</a>}
         </p>
       )}
-      <div className="flex flex-wrap gap-2" aria-label="Cambiar zona del mapa">
-        {(Object.keys(LOCATIONS) as Array<keyof typeof LOCATIONS>).map((item) => <Button key={item} type="button" size="sm" variant={location === item ? "default" : "outline"} onClick={() => setLocation(item)}>{item}</Button>)}
+      {publicView && <h2 id="map-title" className="sr-only">Mapa del volcán Villarrica</h2>}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cambiar zona del mapa">
+        {(Object.keys(LOCATIONS) as Array<keyof typeof LOCATIONS>).map((item) => (
+          <Button key={item} type="button" size="sm" variant="secondary"
+            className="h-10 grow px-2 text-xs font-semibold aria-pressed:bg-red-600 aria-pressed:text-white sm:grow-0 sm:px-5 sm:text-sm"
+            aria-pressed={item === location} onClick={() => setLocation(item)}>
+            {item}
+          </Button>
+        ))}
       </div>
 
-      <Card className="overflow-hidden border-border/80 bg-card/60">
-        <div ref={mapElementRef} className="h-[26rem] w-full bg-[#101820] sm:h-[32rem]" role="application" aria-label="Mapa interactivo de puntos de encuentro. Usa la lista textual para navegar con teclado." />
-        <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 p-4 text-xs text-muted-foreground">
+      <Card className="overflow-hidden border-border bg-card">
+        <div ref={mapElementRef} className="h-[clamp(18rem,46svh,31rem)] w-full bg-secondary" role="application"
+          aria-label={publicView ? "Mapa interactivo del volcán Villarrica y sus alrededores" : "Mapa interactivo de puntos de encuentro. Usa la lista textual para navegar con teclado."} />
+        <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-volcano" aria-hidden="true" /> Volcán monitoreado</span>
-          <span className="inline-flex items-center gap-2"><i className="map-legend-zone" aria-hidden="true" /> Zona de exclusión referencial</span>
+          {publicView ? <span>39,4198° S · 71,9375° O</span> : <>
+          {exclusionZone && <span className="inline-flex items-center gap-2"><i className="map-legend-zone" aria-hidden="true" /> Zona de exclusión referencial</span>}
           <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-point" aria-hidden="true" /> Punto disponible</span>
           <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-full" aria-hidden="true" /> Punto lleno</span>
           <span className="ml-auto inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-primary" aria-hidden="true" /> Datos referenciales · verifica el estado en el encabezado</span>
+          </>}
         </CardContent>
       </Card>
 
-      <div>
+      {!publicView && <div>
         <div className="mb-3 flex items-center justify-between"><h3 id="lista-puntos" tabIndex={-1} className="font-display text-lg font-semibold">Lista de puntos</h3><span className="text-xs text-muted-foreground">Alternativa al mapa</span></div>
         {points.length === 0 ? <div className="rounded-xl border border-dashed border-border bg-card/40 p-10 text-center"><MapPin className="mx-auto size-8 text-muted-foreground" aria-hidden="true" /><p className="mt-3 font-display font-semibold">Sin puntos registrados</p><p className="mt-1 text-sm text-muted-foreground">Registra el primero desde el panel de operación.</p></div> : <div className="grid gap-3 md:grid-cols-2">{points.map((point) => <Card key={point.id} className={`border-border/80 bg-card/60 transition-colors ${selectedPoint === point.id ? "border-primary/60 ring-1 ring-primary/30" : ""}`}><CardContent className="p-4"><button type="button" onClick={() => setSelectedPoint(point.id)} className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{point.nombre}</p><p className="mt-1 text-sm text-muted-foreground">{point.direccion}</p></div><div className="flex flex-wrap justify-end gap-1"><Badge variant="outline" className={point.ocupado ? "border-red-300/40 bg-red-400/10 text-red-200" : "border-emerald-300/40 bg-emerald-400/10 text-emerald-200"}>{point.ocupado ? "Lleno" : "Disponible"}</Badge><Badge variant="outline" className="border-primary/30 text-primary">{traceabilityLabel(point.trazabilidad)}</Badge></div></div><div className="mt-4 grid grid-cols-3 gap-2 border-t border-border/60 pt-3 text-xs"><span><strong className="block font-mono text-foreground">{point.capacidad}</strong><span className="text-muted-foreground">capacidad</span></span><span><strong className="block font-mono text-foreground">{point.tiempo_aprox_pie} min</strong><span className="text-muted-foreground">a pie</span></span><span><strong className="block font-mono text-foreground">{point.seguridad_nivel}/5</strong><span className="text-muted-foreground">seguridad</span></span></div><div className="mt-3 border-t border-border/60 pt-3 text-xs text-muted-foreground"><p>Fuente: {point.fuente || "No declarada"}</p>{isSafeHttpUrl(point.fuente_url) ? <a className="mt-1 inline-flex items-center gap-1 text-primary hover:underline" href={point.fuente_url} target="_blank" rel="noreferrer">Abrir fuente <ExternalLink className="size-3" aria-hidden="true" /></a> : null}{point.documento ? <p className="mt-1">Documento: {point.documento}</p> : null}{point.fecha_fuente ? <p className="mt-1">Fecha: {formatLocalDateTime(point.fecha_fuente)}</p> : null}</div></button><div className="mt-3 flex flex-wrap gap-2"><Button asChild size="sm" variant="outline" className="min-h-10 flex-1" disabled={point.ocupado || !isValidCoordinate(point.latitud, point.longitud)}><a href={point.ocupado || !isValidCoordinate(point.latitud, point.longitud) ? undefined : navigationUrl(point)} target="_blank" rel="noreferrer" aria-disabled={point.ocupado || !isValidCoordinate(point.latitud, point.longitud) || undefined} tabIndex={point.ocupado || !isValidCoordinate(point.latitud, point.longitud) ? -1 : undefined}><Navigation aria-hidden="true" /> Navegar</a></Button><a href={isValidCoordinate(point.latitud, point.longitud) ? `https://www.google.com/maps/search/?api=1&query=${point.latitud},${point.longitud}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!isValidCoordinate(point.latitud, point.longitud) || undefined} tabIndex={!isValidCoordinate(point.latitud, point.longitud) ? -1 : undefined} className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Ver mapa <ExternalLink className="size-3" aria-hidden="true" /></a><a href={isValidCoordinate(point.latitud, point.longitud) ? streetViewUrl(point) : undefined} target="_blank" rel="noreferrer" aria-disabled={!isValidCoordinate(point.latitud, point.longitud) || undefined} tabIndex={!isValidCoordinate(point.latitud, point.longitud) ? -1 : undefined} aria-label={`Ver RA (Street View) de ${point.nombre}`} title="Street View" className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Ver RA <ExternalLink className="size-3" aria-hidden="true" /></a></div></CardContent></Card>)}</div>}
-      </div>
+      </div>}
     </section>
   );
 }

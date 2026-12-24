@@ -1,4 +1,16 @@
-# DESIGN.md — Vulcania
+# Vulcania
+
+## Interfaz de diciembre de 2026
+
+La referencia visual es la [versión de marzo](https://github.com/sebitabravo/vulcania-web/tree/014e7e5). Se recuperan el símbolo de montaña en un círculo, el fondo negro, los paneles azul oscuro, el mapa a color y las acciones rojas. Se conserva el tema claro seleccionable. El mapa usa rojo, la comunidad azul y el chat verde como identificadores de navegación. Los controles indican también el estado seleccionado mediante texto y atributos accesibles.
+
+La portada da acceso directo al mapa, el EAV publicado para Villarrica y las fuentes. Se reserva el inicio de sesión para la comunidad. La ficha geológica se despliega bajo demanda. Los datos de la simulación llevan una etiqueta explícita.
+
+El [protocolo EAV](https://www.sernageomin.cl/rnvv/) usa niveles del 0 al 5. La interfaz muestra el número, la fecha que figura en la página de la RNVV y la hora de consulta. Los colores de la interfaz nunca indican un nivel EAV o una orden de evacuación.
+
+## Archivo de la propuesta de agosto de 2026
+
+Lo que sigue documenta la etapa anterior. Los criterios de diciembre sustituyen la paleta, las fuentes, la escala y la disposición de portada propuestas en agosto.
 
 Design system implementado para la plataforma de monitoreo volcánico comunitario. Derivado de la auditoría multi-agente (agosto 2026): investigación de benchmarks internacionales (USGS, SENAPRED, FEMA/Ready.gov), contexto institucional chileno (SERNAGEOMIN RNVV/OVDAS, SENAPRED) y auditoría del código actual. Ver `audit/w2-design-research.md` para el detalle con fuentes.
 

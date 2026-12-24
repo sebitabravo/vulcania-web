@@ -104,7 +104,16 @@ describe("interactive-map", () => {
     expect(ubicaciones.textContent).toMatch(/\d+ ubicaciones/);
   });
 
-  it("inicializa Leaflet una vez con basemap oscuro y layer group", async () => {
+  it("permite consultar el mapa público sin datos locales de emergencia", async () => {
+    useAlertMocked.mockReturnValue({ alerta: { nivel_alerta: "naranja" } });
+    render(<InteractiveMap publicView />);
+    await waitFor(() => expect(leaflet.marker).toHaveBeenCalledTimes(1));
+    expect(leaflet.circle).not.toHaveBeenCalled();
+    expect(screen.queryByText("Lista de puntos")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Volcán" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("inicializa Leaflet una vez con cartografía de OpenStreetMap y layer group", async () => {
     render(<InteractiveMap />);
     await waitFor(() => expect(leaflet.map).toHaveBeenCalledTimes(1));
     expect(leaflet.tileLayer).toHaveBeenCalledWith(
@@ -153,7 +162,7 @@ describe("interactive-map", () => {
       [number, number],
       { radius: number; color: string; dashArray: string }
     ];
-    expect(center).toEqual([-39.42, -71.93]);
+    expect(center).toEqual([-39.4198, -71.9375]);
     expect(options.radius).toBeGreaterThan(0);
     expect(options.dashArray).toBe("6 6");
     // El banner de la zona (la leyenda repite el mismo texto).

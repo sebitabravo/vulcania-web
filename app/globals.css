@@ -10,7 +10,7 @@
     --card-foreground: 216 28% 12%;
     --popover: 0 0% 100%;
     --popover-foreground: 216 28% 12%;
-    --primary: 204 82% 40%;
+    --primary: 215 85% 36%;
     --primary-foreground: 0 0% 100%;
     --secondary: 210 25% 93%;
     --secondary-foreground: 216 28% 16%;
@@ -22,35 +22,37 @@
     --destructive-foreground: 0 0% 100%;
     --border: 214 22% 85%;
     --input: 214 22% 82%;
-    --ring: 204 82% 40%;
-    --radius: 0.65rem;
+    --ring: 215 85% 36%;
+    --radius: 0.5rem;
   }
 
   .dark {
-    --background: 216 27% 7%;
-    --foreground: 210 24% 94%;
-    --card: 215 25% 10%;
-    --card-foreground: 210 24% 94%;
-    --popover: 215 25% 10%;
-    --popover-foreground: 210 24% 94%;
-    --primary: 198 88% 56%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 221 39% 11%;
+    --card-foreground: 0 0% 100%;
+    --popover: 221 39% 11%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 213 94% 73%;
     --primary-foreground: 216 28% 10%;
-    --secondary: 215 20% 15%;
-    --secondary-foreground: 210 24% 94%;
-    --muted: 215 20% 15%;
-    --muted-foreground: 214 14% 66%;
-    --accent: 202 35% 18%;
+    --secondary: 215 28% 17%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 215 28% 17%;
+    --muted-foreground: 214 16% 73%;
+    --accent: 215 28% 23%;
     --accent-foreground: 198 88% 70%;
     --destructive: 0 76% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 215 19% 20%;
-    --input: 215 19% 24%;
-    --ring: 198 88% 56%;
+    --border: 215 24% 21%;
+    --input: 215 20% 42%;
+    --ring: 213 94% 73%;
   }
 
   * {
     @apply border-border;
   }
+
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
 
   html {
     min-width: 320px;
@@ -59,7 +61,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+    font-family: ui-sans-serif, system-ui, sans-serif;
   }
 
   button,
@@ -75,15 +77,15 @@
 }
 
 .font-display {
-  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-body {
-  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-mono {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family: ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -110,13 +112,8 @@
 
 .leaflet-container {
   z-index: 0;
-  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  background: #101820;
-}
-
-/* Only darken street tiles. Markers, notices and attribution retain their colors. */
-.leaflet-tile-pane .map-streets {
-  filter: invert(1) hue-rotate(180deg) saturate(0.38) brightness(1.35);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: #e5e7eb;
 }
 
 .leaflet-control-zoom a,
@@ -161,7 +158,7 @@
 .vulcania-marker-volcano span {
   transform: rotate(45deg);
   border-radius: 5px;
-  background: #93c5fd;
+  background: #dc2626;
 }
 
 .vulcania-marker-point span {
@@ -181,7 +178,7 @@
   border: 2px solid rgba(255, 255, 255, 0.85);
 }
 
-.map-legend-volcano { transform: rotate(45deg); border-radius: 3px; background: #93c5fd; }
+.map-legend-volcano { transform: rotate(45deg); border-radius: 3px; background: #dc2626; }
 .map-legend-point { border-radius: 3px; background: #4ade80; }
 .map-legend-full { border-radius: 3px; background: #ef4444; }
 .map-legend-zone { width: 18px; height: 10px; border: 1px dashed #f97316; border-radius: 999px; background: rgba(249, 115, 22, 0.12); }

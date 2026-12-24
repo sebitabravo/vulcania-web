@@ -1,21 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  Activity,
   LogOut,
   Map,
   MessageCircle,
   Mountain,
   Settings2,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/auth-context";
 import { useAdminPanel } from "@/hooks/use-admin-panel";
+import Brand from "@/components/brand";
 import LoginScreen from "@/components/login-screen";
 import VolcanoStatusHeader from "@/components/volcano-status-header";
 import ThemeToggle from "@/components/theme-toggle";
@@ -59,17 +58,6 @@ export default function VulcaniaApp() {
   );
   const { showAdminPanel, openAdminPanel, closeAdminPanel } = useAdminPanel(canManage);
 
-  const userInitials = useMemo(
-    () =>
-      usuario?.nombre
-        .split(" ")
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase() || "V",
-    [usuario?.nombre]
-  );
-
   if (loading) {
     return (
       <div className="min-h-screen bg-background text-foreground">
@@ -80,7 +68,7 @@ export default function VulcaniaApp() {
               <Mountain className="size-6" aria-hidden="true" />
             </div>
             <p className="mt-4 font-display text-lg font-semibold">Cargando Vulcania</p>
-            <p className="mt-1 text-sm text-muted-foreground">Restaurando tu sesión; el estado público permanece disponible.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Restaurando tu sesión…</p>
           </div>
         </main>
       </div>
@@ -91,31 +79,19 @@ export default function VulcaniaApp() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary">
-              <Mountain className="size-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-lg font-semibold tracking-tight">Vulcania</span>
-                <span className="hidden rounded-full border border-border px-2 py-0.5 font-mono text-[0.6rem] uppercase tracking-[0.15em] text-muted-foreground sm:inline-flex">Monitor</span>
-              </div>
-              <p className="truncate text-xs text-muted-foreground">Red comunitaria · Volcán Villarrica</p>
-            </div>
-          </div>
-
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-card">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-4 py-3 sm:px-6 lg:px-8">
+          <Brand />
+          <h1 className="sr-only">Comunidad de Vulcania</h1>
           <div className="flex items-center gap-1 sm:gap-2">
             {canManage ? (
-              <Button type="button" variant="outline" size="sm" onClick={openAdminPanel} className="hidden sm:inline-flex">
-                <Settings2 aria-hidden="true" /> Operador
+              <Button type="button" variant="outline" size="sm" onClick={openAdminPanel} className="inline-flex">
+                <Settings2 aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Operador</span>
               </Button>
             ) : null}
             <ThemeToggle />
             <NotificationToggle />
             <div className="hidden items-center gap-2 border-l border-border/70 pl-3 sm:flex">
-              <div className="flex size-8 items-center justify-center rounded-full bg-primary/15 font-mono text-xs font-semibold text-primary">{userInitials}</div>
               <span className="max-w-28 truncate text-sm text-muted-foreground">{usuario.nombre}</span>
             </div>
             <Button type="button" variant="ghost" size="icon" onClick={() => void logout()} aria-label="Cerrar sesión" className="text-muted-foreground hover:text-foreground">
@@ -126,46 +102,16 @@ export default function VulcaniaApp() {
       </header>
 
       <VolcanoStatusHeader />
-      <VolcanoFacts />
-
-      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
-        <div className="mb-5"><SmsAlertConsent /></div>
-        <div className="mb-7 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Panel de situación</p>
-            <p className="mt-2 text-sm text-muted-foreground">Bienvenido, {usuario.nombre}.</p>
-            <h1 className="mt-1 font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Tu red, en un solo lugar.</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Consulta puntos de encuentro, reportes vecinales y conversaciones de coordinación sin perder el contexto técnico.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {[
-              [Activity, "Monitoreo", "24/7", "text-emerald-300"],
-              [ShieldCheck, "Fuente", "Visible", "text-primary"],
-              [Users, "Comunidad", "Local", "text-orange-200"],
-            ].map(([Icon, label, value, color]) => {
-              const IconComponent = Icon as typeof Activity;
-              return (
-                <div key={label as string} className="rounded-xl border border-border/70 bg-card/60 px-3 py-2.5 sm:min-w-28">
-                  <div className="flex items-center gap-2">
-                    <IconComponent className={`size-3.5 ${color as string}`} aria-hidden="true" />
-                    <span className="text-[0.65rem] uppercase tracking-[0.12em] text-muted-foreground">{label as string}</span>
-                  </div>
-                  <p className="mt-1 font-mono text-sm text-foreground">{value as string}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
+      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl border border-border/70 bg-card/70 p-1.5 sm:max-w-xl">
-            <TabsTrigger value="mapa" className="min-h-11 gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1">
+            <TabsTrigger value="mapa" className="data-[state=active]:bg-red-600 min-h-11 min-w-0 gap-2 px-1 text-sm data-[state=active]:text-white sm:text-base">
               <Map aria-hidden="true" /> <span>Mapa</span>
             </TabsTrigger>
-            <TabsTrigger value="comunidad" className="min-h-11 gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Users aria-hidden="true" /> <span>Comunidad</span>
+            <TabsTrigger value="comunidad" className="data-[state=active]:bg-blue-600 min-h-11 min-w-0 gap-2 px-1 text-sm data-[state=active]:text-white sm:text-base">
+              <Users aria-hidden="true" className="hidden sm:block" /> <span>Comunidad</span>
             </TabsTrigger>
-            <TabsTrigger value="chat" className="min-h-11 gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="chat" className="data-[state=active]:bg-green-700 min-h-11 min-w-0 gap-2 px-1 text-sm data-[state=active]:text-white sm:text-base">
               <MessageCircle aria-hidden="true" /> <span>Chat</span>
             </TabsTrigger>
           </TabsList>
@@ -176,6 +122,11 @@ export default function VulcaniaApp() {
             <TabsContent value="chat" className="mt-0"><ChatComponent /></TabsContent>
           </div>
         </Tabs>
+        <div className="mt-5"><SmsAlertConsent /></div>
+        <details className="mt-4">
+          <summary className="cursor-pointer py-2">Ficha geológica del Villarrica</summary>
+          <VolcanoFacts />
+        </details>
       </main>
 
       <footer className="border-t border-border/70">

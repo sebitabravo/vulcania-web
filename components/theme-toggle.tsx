@@ -14,10 +14,10 @@ function getInitialTheme(): Theme {
   try {
     saved = window.localStorage.getItem(THEME_KEY);
   } catch {
-    // Private browsing can deny storage; follow the OS preference instead.
+    // Private browsing can deny storage; keep the default high-contrast theme.
   }
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true ? "dark" : "light";
+  return "dark";
 }
 
 function applyTheme(theme: Theme) {

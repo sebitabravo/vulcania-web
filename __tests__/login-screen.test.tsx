@@ -10,6 +10,10 @@ import userEvent from '@testing-library/user-event'
 import LoginScreen from '../components/login-screen'
 import { AlertProvider } from '../contexts/alert-context'
 
+vi.mock('@/components/interactive-map', () => ({
+  default: ({publicView}: {publicView: boolean}) => publicView ? <section aria-label="Mapa público" /> : null
+}))
+
 const mockLogin = vi.fn()
 const mockVerifyOtp = vi.fn()
 const mockClearPendingOtp = vi.fn()
@@ -48,10 +52,10 @@ describe('LoginScreen', () => {
     vi.clearAllMocks()
   })
 
-  it('renderiza cabecera principal', () => {
+  it('renderiza cabecera principal', async () => {
     renderLogin()
     expect(screen.getByText('Vulcania', { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getAllByText(/Alerta Verde/i).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/Alerta Verde/i)).length).toBeGreaterThan(0)
     expect(screen.getByText(/demostración local/i)).toBeInTheDocument()
   })
 
@@ -59,7 +63,8 @@ describe('LoginScreen', () => {
     renderLogin()
     expect(screen.getByPlaceholderText('+56 9 1234 5678')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Entrar al monitor demo/i })).toBeInTheDocument()
-    expect(screen.getByText(/El 9 se agrega automáticamente después de \+56/)).toBeInTheDocument()
+    expect(screen.getByText(/ocho dígitos después del 9/)).toBeInTheDocument()
+    expect(screen.getByRole('region', {name: 'Mapa público'})).toBeInTheDocument()
   })
 
   it('mantiene atributos de accesibilidad del input', () => {

@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { preload } from "react-dom";
 import { ExternalLink } from "lucide-react";
 import { formatLocalDateTime } from "@/lib/date-utils";
 import { isCurrentReading, MAX_READING_AGE, RNVV, type Reading } from "@/lib/rnvv";
 import { OFFICIAL_SOURCES } from "@/lib/official-sources";
 
+const READING_URL = "/api/villarrica";
+
 export default function RnvvStatus() {
+  // La ficha puede tardar en responder. Iniciar la consulta en paralelo a la hidratación.
+  preload(READING_URL, { as: "fetch", crossOrigin: "anonymous" });
   const [reading, setReading] = useState<Reading | null>();
   useEffect(() => {
     let disposed = false;
@@ -19,7 +24,7 @@ export default function RnvvStatus() {
       request = new AbortController();
       const timeout = setTimeout(() => request?.abort(), 40_000);
       try {
-        const response = await fetch("/api/villarrica", { signal: request.signal });
+        const response = await fetch(READING_URL, { signal: request.signal });
         const value: unknown = response.ok ? await response.json() : null;
         if (disposed) return;
         clearTimeout(expire);

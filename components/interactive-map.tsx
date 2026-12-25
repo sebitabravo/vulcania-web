@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 import type * as Leaflet from "leaflet";
 import { ExternalLink, MapPin, Navigation, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -60,8 +61,9 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
   const [location, setLocation] = useState<keyof typeof LOCATIONS>(publicView ? "Volcán" : "Pucón");
   const [tilesFailed, setTilesFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!publicView && !APP_CONFIG.demoMode);
   const [error, setError] = useState("");
+  if (publicView) preconnect("https://tile.openstreetmap.org");
   const activeLevel = !publicView && APP_CONFIG.demoMode && alerta && isAlertLevel(alerta.nivel_alerta) ? alerta.nivel_alerta : null;
 
   useEffect(() => {

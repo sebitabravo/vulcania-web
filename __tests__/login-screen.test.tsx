@@ -52,6 +52,20 @@ describe('LoginScreen', () => {
     vi.clearAllMocks()
   })
 
+  it('conserva el mapa público y espera la sesión antes de permitir el ingreso', async () => {
+    const view = render(<AlertProvider><LoginScreen restoringSession /></AlertProvider>)
+    const map = screen.getByRole('region', { name: 'Mapa público' })
+    expect(screen.getByText('Cargando Vulcania')).toBeInTheDocument()
+    expect((await screen.findAllByText(/Alerta Verde/i)).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(view.container.querySelector('form')).toBeNull()
+
+    view.rerender(<AlertProvider><LoginScreen restoringSession={false} /></AlertProvider>)
+    expect(screen.getByRole('region', { name: 'Mapa público' })).toBe(map)
+    expect(screen.queryByText('Cargando Vulcania')).not.toBeInTheDocument()
+    expect(view.container.querySelector('form')).toBeInTheDocument()
+  })
+
   it('renderiza cabecera principal', async () => {
     renderLogin()
     expect(screen.getByText('Vulcania', { selector: 'p' })).toBeInTheDocument()

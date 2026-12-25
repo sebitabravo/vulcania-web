@@ -6,7 +6,6 @@ import {
   LogOut,
   Map,
   MessageCircle,
-  Mountain,
   Settings2,
   Users,
 } from "lucide-react";
@@ -58,24 +57,7 @@ export default function VulcaniaApp() {
   );
   const { showAdminPanel, openAdminPanel, closeAdminPanel } = useAdminPanel(canManage);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background text-foreground">
-        <VolcanoStatusHeader />
-        <main className="flex min-h-[calc(100vh-13rem)] items-center justify-center px-4">
-          <div className="text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary">
-              <Mountain className="size-6" aria-hidden="true" />
-            </div>
-            <p className="mt-4 font-display text-lg font-semibold">Cargando Vulcania</p>
-            <p className="mt-1 text-sm text-muted-foreground">Restaurando tu sesión…</p>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (!usuario) return <LoginScreen />;
+  if (loading || !usuario) return <LoginScreen restoringSession={loading} />;
 
   return (
     <div className="min-h-screen bg-background text-foreground">

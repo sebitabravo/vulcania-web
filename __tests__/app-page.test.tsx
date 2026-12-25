@@ -40,7 +40,9 @@ vi.mock("@/contexts/auth-context", () => ({
 }));
 
 vi.mock("@/components/login-screen", () => ({
-  default: () => <div data-testid="login-screen">Login stub</div>,
+  default: ({ restoringSession }: { restoringSession: boolean }) => (
+    <div data-testid="login-screen" data-restoring={restoringSession}>Login stub</div>
+  ),
 }));
 
 vi.mock("@/components/volcano-status-header", () => ({
@@ -79,7 +81,7 @@ describe("app/page (shell)", () => {
   it("muestra la pantalla de login sin usuario autenticado", () => {
     useAuthMocked.mockReturnValue({ usuario: null, logout, loading: false });
     render(<VulcaniaApp />);
-    expect(screen.getByTestId("login-screen")).toBeInTheDocument();
+    expect(screen.getByTestId("login-screen")).toHaveAttribute("data-restoring", "false");
   });
 
   it("muestra el shell principal con tabs y stats para un usuario", () => {
@@ -96,8 +98,8 @@ describe("app/page (shell)", () => {
   it("muestra el estado de carga mientras restaura la sesión", () => {
     useAuthMocked.mockReturnValue({ usuario: null, logout, loading: true });
     render(<VulcaniaApp />);
-    expect(screen.getByText("Cargando Vulcania")).toBeInTheDocument();
-    expect(screen.getByTestId("volcano-header")).toBeInTheDocument();
+    expect(screen.getByTestId("login-screen")).toHaveAttribute("data-restoring", "true");
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
   it("muestra el botón Operador para el flujo demo aunque el usuario sea user", () => {

@@ -59,6 +59,7 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
   const [points, setPoints] = useState<PuntoEncuentro[]>(APP_CONFIG.demoMode && !publicView ? DEMO_PUNTOS_ENCUENTRO : []);
   const [selectedPoint, setSelectedPoint] = useState<string | null>(null);
   const [location, setLocation] = useState<keyof typeof LOCATIONS>(publicView ? "Volcán" : "Pucón");
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [loading, setLoading] = useState(!publicView && !APP_CONFIG.demoMode);
@@ -110,6 +111,7 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
       if (disposed || !mapElementRef.current) return;
       const initialView = publicView ? LOCATIONS.Volcán : LOCATIONS.Pucón;
       const map = L.map(mapElementRef.current, { ...initialView, scrollWheelZoom: !publicView, zoomControl: true, preferCanvas: true });
+      mapRef.current = map;
       const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
@@ -119,7 +121,6 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
       tiles.on("tileerror", () => { if (!disposed) setTilesFailed(true); });
       tiles.addTo(map);
       const markerLayer = L.layerGroup().addTo(map);
-      mapRef.current = map;
       layerRef.current = markerLayer;
       map.whenReady(() => {
         if (!disposed) setMapReady(true);
@@ -128,6 +129,11 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
       const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
       observer.observe(element);
       (map as Leaflet.Map & { __vulcaniaResizeObserver?: ResizeObserver }).__vulcaniaResizeObserver = observer;
+    }).catch(() => {
+      // Si falla el módulo ni siquiera se dispara tileerror. Mantener la salida textual.
+      if (disposed) return;
+      setMapReady(false);
+      setMapUnavailable(true);
     });
 
     return () => {
@@ -140,7 +146,7 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
     };
     // El contenedor del mapa solo existe cuando loading=false; sin esta
     // dependencia el init corre con ref null y el mapa queda muerto.
-  }, [loading, publicView]);
+  }, [loading, publicView, mapUnavailable]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -217,37 +223,42 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
       {error ? <p role="status" className="rounded-lg border border-yellow-300/25 bg-yellow-300/[0.06] p-3 text-sm text-yellow-100">{error}</p> : null}
       {exclusionZone ? <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-border/70 bg-card/50 p-3 text-sm"><strong>Zona de exclusión referencial</strong><Badge variant="outline" className="border-primary/30 text-primary">{traceabilityLabel(exclusionZone.trazabilidad)}</Badge><span className="font-mono text-primary">{exclusionZone.radio_km} km</span><span className="text-muted-foreground">{exclusionZone.descripcion}</span><span className="text-xs text-muted-foreground">Fuente: {exclusionZone.fuente || "No declarada"}</span>{isSafeHttpUrl(exclusionZone.fuente_url) ? <a className="inline-flex items-center gap-1 text-xs text-primary hover:underline" href={exclusionZone.fuente_url} target="_blank" rel="noreferrer">Abrir fuente <ExternalLink className="size-3" aria-hidden="true" /></a> : null}{exclusionZone.documento ? <span className="text-xs text-muted-foreground">Documento: {exclusionZone.documento}</span> : null}{exclusionZone.fecha_fuente ? <span className="text-xs text-muted-foreground">Fecha: {formatLocalDateTime(exclusionZone.fecha_fuente)}</span> : null}</div> : null}
 
-      {tilesFailed && (
+      {(mapUnavailable || tilesFailed) && (
         <p role="status" className="text-sm text-foreground">
-          Parte del mapa no se pudo cargar. {publicView
+          {mapUnavailable ? "No se pudo iniciar el mapa." : "Parte del mapa no se pudo cargar."}{" "}
+          {publicView
             ? <a className="underline" href="https://www.openstreetmap.org/#map=10/-39.4198/-71.9375">Abrir OpenStreetMap</a>
             : <a className="underline" href="#lista-puntos">Ver lista de puntos</a>}
         </p>
       )}
       {publicView && <h2 id="map-title" className="sr-only">Mapa del volcán Villarrica</h2>}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cambiar zona del mapa">
-        {(Object.keys(LOCATIONS) as Array<keyof typeof LOCATIONS>).map((item) => (
-          <Button key={item} type="button" size="sm" variant="secondary"
-            className="h-10 grow px-2 text-xs font-semibold aria-pressed:bg-red-600 aria-pressed:text-white sm:grow-0 sm:px-5 sm:text-sm"
-            aria-pressed={item === location} onClick={() => setLocation(item)}>
-            {item}
-          </Button>
-        ))}
-      </div>
+      {!mapUnavailable && (
+        <>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cambiar zona del mapa">
+            {(Object.keys(LOCATIONS) as Array<keyof typeof LOCATIONS>).map((item) => (
+              <Button key={item} type="button" size="sm" variant="secondary"
+                className="h-10 grow px-2 text-xs font-semibold aria-pressed:bg-red-600 aria-pressed:text-white sm:grow-0 sm:px-5 sm:text-sm"
+                aria-pressed={item === location} onClick={() => setLocation(item)}>
+                {item}
+              </Button>
+            ))}
+          </div>
 
-      <Card className="overflow-hidden border-border bg-card">
-        <div ref={mapElementRef} className="h-[clamp(18rem,46svh,31rem)] w-full bg-secondary" role="application"
-          aria-label={publicView ? "Mapa interactivo del volcán Villarrica y sus alrededores" : "Mapa interactivo de puntos de encuentro. Usa la lista textual para navegar con teclado."} />
-        <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-volcano" aria-hidden="true" /> Volcán monitoreado</span>
-          {publicView ? <span>39,4198° S · 71,9375° O</span> : <>
-          {exclusionZone && <span className="inline-flex items-center gap-2"><i className="map-legend-zone" aria-hidden="true" /> Zona de exclusión referencial</span>}
-          <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-point" aria-hidden="true" /> Punto disponible</span>
-          <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-full" aria-hidden="true" /> Punto lleno</span>
-          <span className="ml-auto inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-primary" aria-hidden="true" /> Datos referenciales · verifica el estado en el encabezado</span>
-          </>}
-        </CardContent>
-      </Card>
+          <Card className="overflow-hidden border-border bg-card">
+            <div ref={mapElementRef} className="h-[clamp(18rem,46svh,31rem)] w-full bg-secondary" role="application"
+              aria-label={publicView ? "Mapa interactivo del volcán Villarrica y sus alrededores" : "Mapa interactivo de puntos de encuentro. Usa la lista textual para navegar con teclado."} />
+            <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-volcano" aria-hidden="true" /> Volcán monitoreado</span>
+              {publicView ? <span>39,4198° S · 71,9375° O</span> : <>
+              {exclusionZone && <span className="inline-flex items-center gap-2"><i className="map-legend-zone" aria-hidden="true" /> Zona de exclusión referencial</span>}
+              <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-point" aria-hidden="true" /> Punto disponible</span>
+              <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-full" aria-hidden="true" /> Punto lleno</span>
+              <span className="ml-auto inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-primary" aria-hidden="true" /> Datos referenciales · verifica el estado en el encabezado</span>
+              </>}
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       {!publicView && <div>
         <div className="mb-3 flex items-center justify-between"><h3 id="lista-puntos" tabIndex={-1} className="font-display text-lg font-semibold">Lista de puntos</h3><span className="text-xs text-muted-foreground">Alternativa al mapa</span></div>

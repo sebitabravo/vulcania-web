@@ -124,6 +124,20 @@ describe("interactive-map", () => {
     expect(leaflet._layerGroup.addTo).toHaveBeenCalled();
   });
 
+  it.each([true, false])("ofrece una alternativa si no inicia el mapa (público %s)", async (publicView) => {
+    leaflet.map.mockImplementationOnce(() => { throw new Error("Mapa no disponible"); });
+    render(<InteractiveMap publicView={publicView} />);
+    const fallback = await screen.findByRole("link", {
+      name: publicView ? "Abrir OpenStreetMap" : "Ver lista de puntos",
+    });
+    expect(fallback).toHaveAttribute("href", publicView
+      ? "https://www.openstreetmap.org/#map=10/-39.4198/-71.9375"
+      : "#lista-puntos");
+    expect(screen.queryByRole("group", { name: "Cambiar zona del mapa" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("application")).not.toBeInTheDocument();
+    if (!publicView) expect(document.getElementById("lista-puntos")).toBeInTheDocument();
+  });
+
   it("ofrece la lista si fallan las calles y retira el aviso al reintentar", async () => {
     render(<InteractiveMap />);
     await waitFor(() => expect(leaflet._tiles.on).toHaveBeenCalledWith("tileerror", expect.any(Function)));

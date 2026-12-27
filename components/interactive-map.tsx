@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
+import Image from "next/image";
 import type * as Leaflet from "leaflet";
 import { ExternalLink, MapPin, Navigation, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,31 @@ const LOCATIONS = {
   Villarrica: { center: [-39.2833, -72.2333] as [number, number], zoom: 11 },
   "Lican-Ray": { center: [-39.465, -72.218] as [number, number], zoom: 12 },
 };
+
+// Misma proyección Web Mercator y mismo redondeo que Leaflet. Solo se sirven
+// las cuatro teselas que se ven incluso en la vista inicial de 320 px.
+function SummitMap() {
+  const { center: [lat, lng], zoom } = LOCATIONS.Volcán;
+  const scale = 256 * 2 ** zoom;
+  const x = Math.round(((lng + 180) / 360) * scale);
+  const y = Math.round(((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2) * scale);
+  const col = Math.floor(x / 256);
+  const row = Math.floor(y / 256);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-secondary" data-summit-map="">
+      {[row - 1, row].flatMap((j) => [col - 1, col].map((i) => (
+        <Image key={i + "-" + j} alt="" unoptimized width={256} height={256}
+          src={`https://tile.openstreetmap.org/${zoom}/${i}/${j}.png`}
+          loading="eager" fetchPriority={i === col && j === row ? "high" : "auto"}
+          className="absolute left-1/2 top-1/2 max-w-none"
+          style={{ transform: `translate(${i * 256 - x}px, ${j * 256 - y}px)` }} />
+      )))}
+      <a className="absolute bottom-0 right-0 bg-white px-1 text-xs text-black underline"
+        href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    </div>
+  );
+}
 
 function navigationUrl(point: PuntoEncuentro): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${point.latitud},${point.longitud}`;
@@ -245,8 +271,11 @@ export default function InteractiveMap({ publicView = false }: { publicView?: bo
           </div>
 
           <Card className="overflow-hidden border-border bg-card">
-            <div ref={mapElementRef} className="h-[clamp(18rem,46svh,31rem)] w-full bg-secondary" role="application"
-              aria-label={publicView ? "Mapa interactivo del volcán Villarrica y sus alrededores" : "Mapa interactivo de puntos de encuentro. Usa la lista textual para navegar con teclado."} />
+            <div className="relative h-[clamp(18rem,46svh,31rem)] w-full bg-secondary">
+              <div ref={mapElementRef} className="h-full w-full" role="application"
+                aria-label={publicView ? "Mapa interactivo del volcán Villarrica y sus alrededores" : "Mapa interactivo de puntos de encuentro. Usa la lista textual para navegar con teclado."} />
+              {publicView && !mapReady && <SummitMap />}
+            </div>
             <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2"><i className="map-legend-dot map-legend-volcano" aria-hidden="true" /> Volcán monitoreado</span>
               {publicView ? <span>39,4198° S · 71,9375° O</span> : <>

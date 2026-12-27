@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import InteractiveMap, { streetViewUrl } from "@/components/interactive-map";
 
@@ -104,10 +105,22 @@ describe("interactive-map", () => {
     expect(ubicaciones.textContent).toMatch(/\d+ ubicaciones/);
   });
 
+  it("entrega la vista inicial del Villarrica antes del módulo interactivo", () => {
+    const html = renderToStaticMarkup(<InteractiveMap publicView />);
+    const initial = new DOMParser().parseFromString(html, "text/html");
+    const urls = Array.from(initial.querySelectorAll("[data-summit-map] img"), (img) => img.getAttribute("src"));
+    expect(urls).toEqual(["306/633", "307/633", "306/634", "307/634"].map(
+      (tile) => `https://tile.openstreetmap.org/10/${tile}.png`
+    ));
+    expect(initial.querySelector("a[href='https://www.openstreetmap.org/copyright']")).not.toBeNull();
+    expect(renderToStaticMarkup(<InteractiveMap />)).not.toContain("data-summit-map");
+  });
+
   it("permite consultar el mapa público sin datos locales de emergencia", async () => {
     useAlertMocked.mockReturnValue({ alerta: { nivel_alerta: "naranja" } });
     render(<InteractiveMap publicView />);
     await waitFor(() => expect(leaflet.marker).toHaveBeenCalledTimes(1));
+    expect(document.querySelector("[data-summit-map]")).toBeNull();
     expect(leaflet.circle).not.toHaveBeenCalled();
     expect(screen.queryByText("Lista de puntos")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Volcán" })).toHaveAttribute("aria-pressed", "true");
